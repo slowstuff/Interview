@@ -1,0 +1,21 @@
+@page
+@model IndexModel
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Document Manager</title></head>
+<body>
+<h1>Document Manager</h1>
+@foreach (var group in Model.GroupedDocuments)
+{
+	<h2>@group.Key</h2>
+	<ul>
+	@foreach (var doc in group.Value)
+	{
+		<li>
+			<a href="@doc.WebUrl">@doc.Name</a>
+		</li>
+	}
+	</ul>
+}
+</body>
+</html>
