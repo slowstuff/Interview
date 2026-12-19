@@ -5,6 +5,13 @@
 <head><title>Document Manager</title></head>
 <body>
 <h1>Document Manager</h1>
+<p role="status">@Model.StatusMessage</p>
+<form method="post" asp-page-handler="Upload" enctype="multipart/form-data">
+	<label>PDFs <input type="file" name="UploadFiles" accept=".pdf,application/pdf" multiple required /></label><br />
+	<label>Name <input name="DocumentName" /></label><br />
+	<label>Category <input name="Category" required /></label><br />
+	<button>Upload</button>
+</form>
 @foreach (var group in Model.GroupedDocuments)
 {
 	<h2>@group.Key</h2>
@@ -13,6 +20,10 @@
 	{
 		<li>
 			<a href="@doc.WebUrl">@doc.Name</a>
+			<form method="post" asp-page-handler="Delete">
+				<input type="hidden" name="documentPath" value="@doc.Path" />
+				<button>Delete</button>
+			</form>
 		</li>
 	}
 	</ul>
