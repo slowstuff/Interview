@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Interview.Pages
 {
+	// Allow room for form fields and multipart headers
+	[RequestSizeLimit(DocumentService.MAX_BATCH_BYTES + 1024 * 1024)]
 	public class IndexModel : PageModel
 	{
 		private readonly DocumentService _documentService;

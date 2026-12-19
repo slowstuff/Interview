@@ -9,6 +9,7 @@ namespace Interview
 		private const string CSV_FILENAME = "Documents.csv";
 		private const string CSV_HEADER = "Name,Path,Category";
 		private const string PDF_EXTENSION = ".pdf";
+		public const long MAX_BATCH_BYTES = 100 * 1024 * 1024;
 		private const long MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024;
 
 		private static readonly byte[] PDF_MAGIC_BYTES = Encoding.ASCII.GetBytes("%PDF-");
@@ -80,6 +81,9 @@ namespace Interview
 
 			if (files == null || files.Count == 0)
 				return (false, "Please select a PDF file.");
+
+			if (files.Sum(file => file.Length) > MAX_BATCH_BYTES)
+				return (false, "Please select no more than 100 MB of files at a time.");
 
 			// Get the folder for this category
 			string subfolder = GetCategorySubfolder(cleanCategory);
@@ -262,11 +266,18 @@ namespace Interview
 						return (false, "Error: Document not found.");
 
 					deletedName = match.Name;
-					documents.Remove(match);
-					WriteCSV(documents);
+					WriteCSV(documents.Where(document => document != match).ToList());
 
-					if (File.Exists(fullPath))
+					// Restore the list if the PDF is locked or cannot be deleted
+					try
+					{
 						File.Delete(fullPath);
+					}
+					catch
+					{
+						WriteCSV(documents);
+						throw;
+					}
 				}
 
 				return (true, $"Deleted \"{deletedName}\".");

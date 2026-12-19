@@ -70,8 +70,8 @@
 				<div class="modal-body px-3 pt-3 pb-1">
 					<div class="mb-2">
 						<label class="form-label small mb-1 fw-semibold" for="upload_file"><svg class="text-danger me-1" width="16" height="16" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#file-earmark-pdf"></use></svg> PDF Files</label>
-						<input class="form-control" type="file" id="upload_file" name="UploadFiles" accept=".pdf,application/pdf" multiple required />
-						<span class="form-text">PDF only &middot; Up to 25 MB per file</span>
+						<input class="form-control" type="file" id="upload_file" data-max-bytes="@DocumentService.MAX_BATCH_BYTES" name="UploadFiles" accept=".pdf,application/pdf" multiple required />
+						<span class="form-text">PDF only &middot; 25 MB per file &middot; 100 MB total</span>
 					</div>
 
 					<div class="mb-2" id="name_field_group">

@@ -39,13 +39,19 @@ function checkFiles() {
 		return;
 	}
 
+	var totalBytes = 0;
 	for (var i = 0; i < this.files.length; i++) {
 		var file = this.files[i];
+		totalBytes += file.size;
 		var name = '"' + file.name + '"';
 		if (!file.name.toLowerCase().endsWith(".pdf")) {
 			this.setCustomValidity(name + " is not a PDF. Please select a PDF file.");
 			return;
 		}
+	}
+
+	if (totalBytes > Number(this.dataset.maxBytes)) {
+		this.setCustomValidity("Please select no more than 100 MB of files at a time.");
 	}
 }
 
