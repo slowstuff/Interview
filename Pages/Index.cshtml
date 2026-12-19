@@ -2,31 +2,152 @@
 @model IndexModel
 <!DOCTYPE html>
 <html lang="en">
-<head><title>Document Manager</title></head>
-<body>
-<h1>Document Manager</h1>
-<p role="status">@Model.StatusMessage</p>
-<form method="post" asp-page-handler="Upload" enctype="multipart/form-data">
-	<label>PDFs <input type="file" name="UploadFiles" accept=".pdf,application/pdf" multiple required /></label><br />
-	<label>Name <input name="DocumentName" /></label><br />
-	<label>Category <input name="Category" required /></label><br />
-	<button>Upload</button>
-</form>
-@foreach (var group in Model.GroupedDocuments)
-{
-	<h2>@group.Key</h2>
-	<ul>
-	@foreach (var doc in group.Value)
-	{
-		<li>
-			<a href="@doc.WebUrl">@doc.Name</a>
-			<form method="post" asp-page-handler="Delete">
-				<input type="hidden" name="documentPath" value="@doc.Path" />
-				<button>Delete</button>
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Document Manager</title>
+	<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
+</head>
+<body class="bg-body-tertiary">
+	<main class="container py-3">
+		<header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+			<h1 class="h4 mb-0">Document Manager</h1>
+			<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#upload_modal"><svg class="me-1" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#upload"></use></svg> Upload Documents</button>
+		</header>
+
+		@if (!string.IsNullOrEmpty(Model.StatusMessage))
+		{
+			<div class="alert py-2 px-3 mb-2 @(Model.IsError ? "alert-danger" : "alert-success")" role="status">@Model.StatusMessage</div>
+		}
+
+		<!-- Group documents by category -->
+		@if (Model.TotalDocumentCount == 0)
+		{
+			<p>No documents available yet. Click "Upload Documents" to add your first PDF.</p>
+		}
+		else
+		{
+			int categoryIndex = 0;
+			<div class="accordion shadow-sm">
+				@foreach (KeyValuePair<string, List<DocumentRecord>> group in Model.GroupedDocuments)
+				{
+					string categoryID = "category_" + categoryIndex++;
+					<section class="accordion-item">
+						<h2 class="accordion-header">
+							<button class="accordion-button fw-semibold px-3 py-2" type="button" data-bs-toggle="collapse" data-bs-target="#@categoryID" aria-expanded="true" aria-controls="@categoryID">
+								@group.Key
+							</button>
+						</h2>
+						<div id="@categoryID" class="accordion-collapse collapse show">
+							<ul class="list-group list-group-flush">
+								@foreach (DocumentRecord doc in group.Value)
+								{
+									<li class="list-group-item d-flex align-items-center justify-content-between gap-2 px-3 py-1">
+										<a href="@doc.WebUrl" target="_blank" rel="noopener noreferrer" class="text-break text-decoration-none"><svg class="text-danger me-1" width="16" height="16" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#file-earmark-pdf"></use></svg> @doc.Name</a>
+										<div class="d-flex gap-1 flex-shrink-0" data-doc-name="@doc.Name" data-doc-path="@doc.Path">
+
+											<button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#rename_modal" title="Rename" aria-label="Rename @doc.Name"><svg class="" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#pencil"></use></svg></button>
+											<button type="button" data-bs-toggle="modal" data-bs-target="#delete_modal" class="btn btn-outline-danger btn-sm" title="Delete" aria-label="Delete @doc.Name"><svg class="" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#trash"></use></svg></button>
+										</div>
+									</li>
+								}
+							</ul>
+						</div>
+					</section>
+				}
+			</div>
+		}
+	</main>
+
+	<!-- Upload documents -->
+	<div class="modal fade" id="upload_modal" tabindex="-1" aria-labelledby="upload_modal_title" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+			<form method="post" asp-page-handler="Upload" enctype="multipart/form-data" id="upload_form" class="modal-content border-0 shadow">
+				<div class="modal-header py-2 px-3 bg-primary-subtle text-primary-emphasis">
+					<h2 class="modal-title fs-5" id="upload_modal_title"><svg class="me-1" width="24" height="24" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#cloud-arrow-up"></use></svg> Upload Documents</h2>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body px-3 pt-3 pb-1">
+					<div class="mb-2">
+						<label class="form-label small mb-1 fw-semibold" for="upload_file"><svg class="text-danger me-1" width="16" height="16" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#file-earmark-pdf"></use></svg> PDF Files</label>
+						<input class="form-control" type="file" id="upload_file" name="UploadFiles" accept=".pdf,application/pdf" multiple required />
+						<span class="form-text">PDF only &middot; Up to 25 MB per file</span>
+					</div>
+
+					<div class="mb-2" id="name_field_group">
+						<label class="form-label small mb-1 fw-semibold" for="document_name"><svg class="text-secondary me-1" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#pencil"></use></svg> Document Name</label>
+						<input class="form-control" type="text" id="document_name" name="DocumentName" placeholder="Select a PDF first" disabled />
+						<span class="form-text" id="name_field_hint" hidden>Each document will use its own file name.</span>
+					</div>
+
+					<div class="mb-2">
+						<label class="form-label small mb-1 fw-semibold" for="document_category"><svg class="text-secondary me-1" width="16" height="16" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#folder2-open"></use></svg> Category</label>
+						<input class="form-control" type="text" id="document_category" name="Category" list="category_options" required placeholder="Select or enter a category" />
+						<datalist id="category_options">
+							@foreach (string category in Model.Categories)
+							{
+								<option value="@category"></option>
+							}
+						</datalist>
+					</div>
+				</div>
+				<div class="alert alert-warning mx-3 mb-2 p-2 text-break" id="category_check" role="alert" hidden>
+					Create a new category named <strong id="new_category"></strong>?
+					<div class="mt-2 d-flex gap-2">
+						<button type="button" id="edit_category" class="btn btn-sm btn-outline-secondary">Edit category</button>
+						<button type="button" id="create_category" class="btn btn-sm btn-primary">Create and upload</button>
+					</div>
+				</div>
+				<div class="modal-footer py-1 px-2 bg-body-tertiary">
+					<button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" id="upload_btn" class="btn btn-sm btn-primary"><svg class="me-1" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#upload"></use></svg> Upload</button>
+				</div>
 			</form>
-		</li>
-	}
-	</ul>
-}
+		</div>
+	</div>
+
+	<!-- Confirm before deleting a PDF -->
+	<div class="modal fade" id="delete_modal" tabindex="-1" aria-labelledby="delete_title" aria-describedby="delete_question" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered">
+			<form method="post" asp-page-handler="Delete" class="modal-content border-0 shadow">
+				<div class="modal-header px-3 py-2 bg-danger-subtle text-danger-emphasis">
+					<h2 class="modal-title fs-5" id="delete_title">Delete Document</h2>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body text-break" id="delete_question">
+					<input type="hidden" name="documentPath" id="delete_path" />
+					Permanently delete <strong id="delete_name"></strong>?
+				</div>
+				<div class="modal-footer py-1 px-2 bg-body-tertiary">
+					<button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-sm btn-danger">Delete</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<!-- Rename the document without moving the PDF -->
+	<div class="modal fade" id="rename_modal" tabindex="-1" aria-labelledby="rename_title" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered">
+			<form method="post" asp-page-handler="Rename" class="modal-content border-0 shadow">
+				<div class="modal-header px-3 py-2 bg-primary-subtle text-primary-emphasis">
+					<h2 class="modal-title fs-5" id="rename_title"><svg class="me-1" width="16" height="16" fill="currentColor" aria-hidden="true"><use href="/lib/bootstrap-icons/icons.svg#pencil"></use></svg> Rename Document</h2>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body px-3 py-2">
+					<input type="hidden" name="documentPath" id="rename_path" />
+					<label for="rename_name" class="form-label small fw-semibold mb-1">Document Name</label>
+					<input type="text" class="form-control" id="rename_name" name="newName" required />
+				</div>
+				<div class="modal-footer py-1 px-2 bg-body-tertiary">
+					<button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-sm btn-primary">Save</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+	<script src="~/js/site.js" asp-append-version="true"></script>
 </body>
 </html>

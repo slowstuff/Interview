@@ -204,6 +204,36 @@ namespace Interview
 			}
 		}
 
+		// Change the name in the CSV and keep the original PDF path
+		public (bool Success, string Message) RenameDocument(string relativePath, string newName)
+		{
+			if (string.IsNullOrWhiteSpace(newName))
+				return (false, "Please enter a document name.");
+
+			if (newName.Contains('\r') || newName.Contains('\n'))
+				return (false, "Please enter the document name on one line.");
+
+			try
+			{
+				lock (_fileLock)
+				{
+					List<DocumentRecord> documents = ReadCSV();
+					DocumentRecord? match = documents.FirstOrDefault(d => d.Path == relativePath);
+					if (match == null)
+						return (false, "Error: Document not found.");
+
+					match.Name = newName.Trim();
+					WriteCSV(documents);
+					return (true, $"Renamed document to \"{match.Name}\".");
+				}
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Failed to rename document at path {Path}.", relativePath);
+				return (false, "Error: Unable to rename document.");
+			}
+		}
+
 		// Delete the document and update the CSV
 		public (bool Success, string Message) DeleteDocument(string relativePath)
 		{

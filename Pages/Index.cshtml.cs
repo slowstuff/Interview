@@ -55,6 +55,15 @@ namespace Interview.Pages
 			return RedirectToPage();
 		}
 
+		// Update the display name
+		public IActionResult OnPostRename(string documentPath, string newName)
+		{
+			(bool success, string message) = _documentService.RenameDocument(documentPath, newName);
+			StatusMessage = message;
+			IsError = !success;
+			return RedirectToPage();
+		}
+
 		// Delete the selected document
 		public IActionResult OnPostDelete(string documentPath)
 		{
